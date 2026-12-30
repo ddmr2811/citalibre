@@ -67,7 +67,7 @@ function consultarPaso(reply) {
     if (!unico) return terminar('sin_pestana')
     if (Date.now() >= fin) return terminar('sin_respuesta')
     unico.onMessage.addListener((paso) => {
-      const pasos = ['provincia', 'tramite', 'oficina', 'manual', 'desconocida']
+      const pasos = ['provincia', 'tramite', 'oficina_tramite', 'oficina', 'manual', 'desconocida']
       terminar(pasos.includes(paso) ? paso : 'sin_respuesta')
     })
     try {

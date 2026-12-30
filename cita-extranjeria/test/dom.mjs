@@ -193,6 +193,45 @@ test('sin guía solo se devuelve el paso, sin leer valores, mover el foco ni act
   }
 })
 
+test('solo los avisos visibles con texto interrumpen la consulta del paso', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { pagina, consultar, respuestas } = entorno()
+  const sitio = await pagina(
+    C.sede,
+    entrada + '<div class="error"><ul class="error_list"><li id="formError"> </li></ul></div>',
+  )
+  t.after(sitio.close)
+  const error = sitio.doc.querySelector('#formError')
+  assert.equal(await consultar(t.mock.timers), 'provincia')
+  error.textContent = 'Debes seleccionar una provincia'
+  error.style.display = 'none'
+  assert.equal(await consultar(t.mock.timers), 'provincia')
+  error.style.display = 'block'
+  error.style.pointerEvents = 'none'
+  assert.equal(await consultar(t.mock.timers), 'manual')
+  error.parentElement.hidden = true
+  assert.equal(await consultar(t.mock.timers), 'provincia')
+  assert.deepEqual(respuestas, ['provincia', 'provincia', 'manual', 'provincia'])
+})
+
+test('el panel distingue la pantalla conjunta de oficina y trámite', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const { pagina, consultar } = entorno()
+  const sitio = await pagina(
+    bcn + 'citar?p=8',
+    '<select id="sede"><option>Cualquier oficina</option></select>' +
+      tramites +
+      '<div class="error"><ul><li style="display:none">Debes seleccionar un trámite</li></ul></div>',
+  )
+  t.after(sitio.close)
+  assert.equal(await consultar(t.mock.timers), 'oficina_tramite')
+  sitio.doc.querySelector('#sede').disabled = true
+  assert.equal(await consultar(t.mock.timers), 'tramite')
+  sitio.doc.querySelector('li').style.display = 'block'
+  assert.equal(await consultar(t.mock.timers), 'manual')
+  assert.equal(sitio.envios, 0)
+})
+
 test('solo el panel propio puede consultar y con varias pestañas no se pide el paso', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] })
   const { pagina, enviar, consultar, respuestas } = entorno()
@@ -276,6 +315,7 @@ test('el panel solo consulta al pulsar y no muestra respuestas ajenas ni disponi
   for (const [valor, esperado] of [
     ['provincia', /provincia/i],
     ['tramite', /trámite/i],
+    ['oficina_tramite', /oficina y trámite/i],
     ['oficina', /oficina/i],
     ['manual', /continúa/i],
     ['varias', /varias/i],

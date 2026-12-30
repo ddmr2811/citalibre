@@ -3,6 +3,7 @@ const estado = document.getElementById('estado')
 const mensajes = {
   provincia: 'Estás en la selección de provincia. Revísala antes de continuar en la sede.',
   tramite: 'Estás en la selección de trámite. Revisa el nombre completo en la sede.',
+  oficina_tramite: 'Estás en la selección de oficina y trámite. Revisa ambos antes de continuar.',
   oficina: 'Estás en la selección de oficina. Comprueba la dirección en la sede.',
   manual: 'Continúa en la sede. Lee las instrucciones que aparecen en la pantalla.',
   varias: 'Han respondido varias pestañas de la sede. Deja solo una y vuelve a consultar.',

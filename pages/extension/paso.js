@@ -15,17 +15,15 @@
     'input:not([type="hidden"],[type="button"],[type="submit"],[type="reset"],#prov_selecc[readonly][disabled])',
     '#txtIdCitado,#txtDesCitado,#txtTelefonoCitado,#emailUNO,#btnConfirmar,#chkTotal',
     'select[id*="cita" i],select[name*="cita" i],dialog[open],[role*="dialog" i],[aria-modal="true"]',
-    '[aria-busy="true"],[role="alert"],[role="status"],.mf-msg,.mensaje,.alert,.error,.aviso',
-    '#mensaje,#mensajes,#aviso,#avisos,#error,#errores,[name="rdbCita"]',
+    '[aria-busy="true"],[name="rdbCita"]',
+  ].join(',')
+  const avisos = [
+    '[role="alert"],[role="status"],.mf-msg,.mensaje,.alert,.error,.aviso',
+    '#mensaje,#mensajes,#aviso,#avisos,#error,#errores',
   ].join(',')
 
-  function activo(control) {
-    if (
-      control.matches(':disabled') ||
-      control.closest('[hidden],[inert],[aria-hidden="true" i],[aria-disabled="true" i]') ||
-      getComputedStyle(control).pointerEvents === 'none'
-    )
-      return false
+  function visible(control) {
+    if (control.closest('[hidden],[aria-hidden="true" i]')) return false
     const [rect] = control.getClientRects()
     if (!rect || rect.width === 0 || rect.height === 0) return false
     for (let nodo = control; nodo; nodo = nodo.parentElement) {
@@ -39,6 +37,24 @@
         return false
     }
     return true
+  }
+
+  function activo(control) {
+    return (
+      !control.matches(':disabled') &&
+      !control.closest('[inert],[aria-disabled="true" i]') &&
+      getComputedStyle(control).pointerEvents !== 'none' &&
+      visible(control)
+    )
+  }
+
+  // La sede deja cajas de error vacías y mensajes ocultos dentro de listas visibles.
+  function avisoVisible(caja) {
+    const textos = document.createTreeWalker(caja, NodeFilter.SHOW_TEXT)
+    for (let nodo = textos.nextNode(); nodo; nodo = textos.nextNode()) {
+      if (nodo.data.trim() && visible(nodo.parentElement)) return true
+    }
+    return false
   }
 
   function rutaPublica() {
@@ -68,8 +84,12 @@
       controles = 'select#idSede,select#sede'
     } else return 'desconocida'
     if (document.readyState !== 'complete') return 'desconocida'
-    if (document.querySelector(proteccion)) return 'manual'
-    return [...document.querySelectorAll(controles)].some(activo) ? paso : 'desconocida'
+    if (document.querySelector(proteccion) || [...document.querySelectorAll(avisos)].some(avisoVisible))
+      return 'manual'
+    if (![...document.querySelectorAll(controles)].some(activo)) return 'desconocida'
+    if (paso === 'tramite' && [...document.querySelectorAll('select#idSede,select#sede')].some(activo))
+      return 'oficina_tramite'
+    return paso
   }
 
   function conectar(cambios, area) {
